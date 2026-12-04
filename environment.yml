@@ -1,0 +1,10 @@
+# Conda environment for the T. pallidum OMP follow-up analyses.
+name: bf527-tp-omps
+
+channels:
+  - conda-forge
+  - bioconda
+
+dependencies:
+  - python=3.12
+  - biopython=1.88   # SeqIO/SeqFeature parsing + Entrez access for AE000520

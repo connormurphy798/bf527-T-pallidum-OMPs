@@ -1,0 +1,27 @@
+locus_tag,family,subfamily,name,name_source
+TP0326,stand-alone,,BamA,paper
+TP0515,stand-alone,,LptD,paper
+TP0126,8-stranded beta-barrel,,,
+TP0479,8-stranded beta-barrel,,,
+TP0698,8-stranded beta-barrel,,,
+TP0733,8-stranded beta-barrel,,,
+TP0548,FadL-like,,,
+TP0856,FadL-like,,,
+TP0858,FadL-like,,,
+TP0859,FadL-like,,,
+TP0865,FadL-like,,,
+TP0966,OMF,,,
+TP0967,OMF,,,
+TP0968,OMF,,,
+TP0969,OMF,,,
+TP0117,Tpr,I,TprC,genbank
+TP0131,Tpr,I,TprD,genbank
+TP0316,Tpr,I,TprF,genbank
+TP0620,Tpr,I,TprI,genbank
+TP0313,Tpr,II,TprE,genbank
+TP0317,Tpr,II,TprG,genbank
+TP0621,Tpr,II,TprJ,genbank
+TP0011,Tpr,II,TprB,genbank
+TP0610,Tpr,III,TprH,genbank
+TP0897,Tpr,III,TprK,genbank
+TP1031,Tpr,III,TprL,genbank
