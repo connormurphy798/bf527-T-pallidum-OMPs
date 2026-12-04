@@ -8,3 +8,4 @@ channels:
 dependencies:
   - python=3.12
   - biopython=1.88   # SeqIO/SeqFeature parsing + Entrez access for AE000520
+  - ipykernel        # lets Jupyter use this env as a kernel
