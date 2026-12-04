@@ -55,20 +55,21 @@ inside the supplementary-files ZIP at
     python3 fetch_sequences.py
 
 `fetch_sequences.py` reads this CSV and pulls every member from GenBank
-AE000520 via NCBI E-utilities, writing three files into this directory:
-`ompeome.faa`, `ompeome.fna`, and `manifest.csv` (lengths and products).
+AE000520 via NCBI E-utilities, writing everything into `sequences/`:
 
-Each defline carries the family, so per-family files are not kept:
+- `ompeome.faa`, `ompeome.fna` — all members
+- `manifest.csv` — lengths and products
+- `<family>.faa`, `<family>.fna` — one pair per family in the CSV, with spaces
+  in the family name replaced by underscores: `stand-alone`,
+  `8-stranded_beta-barrel`, `FadL-like`, `OMF`, `Tpr`
+
+Each defline carries the family:
 
     >TP0117 TprC | Tpr | tpr protein C (tprC) | AE000520:TP_0117
 
-To pull one family out, split on that field, e.g.
+`Tpr.fna` has 11 records but `Tpr.faa` only 10 (TP0316 is a pseudogene; see below).
 
-    python3 -c "from Bio import SeqIO; SeqIO.write((r for r in \
-    SeqIO.parse('ompeome.faa','fasta') if r.description.split('|')[1].strip() \
-    == 'FadL-like'), 'fadl.faa', 'fasta')"
-
-The annotated genome is fetched once and cached as `AE000520.gb` (~2.4 MB), so
+The annotated genome is fetched once and cached as `sequences/AE000520.gb` (~2.4 MB), so
 reruns need no network. Delete that file to force a refetch.
 
 Two things it handles that a naive lookup gets wrong:

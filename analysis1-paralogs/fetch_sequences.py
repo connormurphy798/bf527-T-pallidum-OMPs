@@ -2,9 +2,12 @@
 """Pull protein and CDS nucleotide sequences for the OMPeome from GenBank AE000520.
 
 Reads ompeome.csv, fetches the annotated T. pallidum Nichols genome once from
-NCBI E-utilities, and writes ompeome.faa, ompeome.fna and manifest.csv.
-Deflines are rewritten to the paper's locus-tag style and carry the family, so
-per-family files are not needed: split on the defline if you want them.
+NCBI E-utilities, and writes ompeome.faa, ompeome.fna and manifest.csv, plus
+one <family>.faa and <family>.fna per family in the CSV (spaces in the family
+name become underscores, e.g. 8-stranded_beta-barrel.faa). Everything it
+writes, including the cached GenBank record, goes into sequences/ next to this
+script (override with --outdir and --cache). Deflines are
+rewritten to the paper's locus-tag style and carry the family.
 
 Requires biopython (see ../environment.yml):
 
@@ -25,8 +28,9 @@ Two things this handles that a naive lookup gets wrong:
 import argparse
 import csv
 import os
+import re
 import sys
-from collections import Counter
+from collections import defaultdict
 
 from Bio import Entrez, SeqIO
 from Bio.Seq import Seq
@@ -51,6 +55,7 @@ def load_genome(cache, email, api_key):
                 data = handle.read()
         except Exception as exc:  # noqa: BLE001 - surface whatever NCBI did
             sys.exit(f"could not fetch {ACCESSION}: {exc}")
+        os.makedirs(os.path.dirname(os.path.abspath(cache)), exist_ok=True)
         with open(cache, "w") as fh:
             fh.write(data)
     else:
@@ -74,17 +79,29 @@ def index_features(record):
     return by_tag
 
 
+def family_filename(family):
+    """Filesystem-safe stem for a family: '8-stranded beta-barrel' ->
+    '8-stranded_beta-barrel'."""
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", family.strip()).strip("_")
+    return stem or "unclassified"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", default=os.path.join(HERE, "ompeome.csv"))
-    ap.add_argument("--outdir", default=HERE)
-    ap.add_argument("--cache", default=os.path.join(HERE, f"{ACCESSION}.gb"),
-                    help="local copy of the GenBank record")
+    ap.add_argument("--outdir", default=os.path.join(HERE, "sequences"),
+                    help="where all outputs go (default: sequences/ next to "
+                         "this script)")
+    ap.add_argument("--cache", default=None,
+                    help=f"local copy of the GenBank record "
+                         f"(default: OUTDIR/{ACCESSION}.gb)")
     ap.add_argument("--email", default=os.environ.get("NCBI_EMAIL", ""),
                     help="optional contact address sent to NCBI; or set NCBI_EMAIL")
     ap.add_argument("--api-key", default=os.environ.get("NCBI_API_KEY"))
     args = ap.parse_args()
+    if args.cache is None:
+        args.cache = os.path.join(args.outdir, f"{ACCESSION}.gb")
 
     with open(args.csv, newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -97,6 +114,7 @@ def main():
     by_tag = index_features(record)
 
     proteins, nucleotides, manifest, missing = [], [], [], []
+    fam_proteins, fam_nucleotides = defaultdict(list), defaultdict(list)
     for row in rows:
         paper_tag = row["locus_tag"]
         gb_tag = "TP_" + paper_tag[2:] if paper_tag.startswith("TP") else paper_tag
@@ -117,11 +135,13 @@ def main():
         # extract() applies strand and compound locations for us.
         nt = SeqRecord(feat.extract(record.seq), id=label, description=desc)
         nucleotides.append(nt)
+        fam_nucleotides[family].append(nt)
         aa = None
         if "translation" in feat.qualifiers:
             aa = SeqRecord(Seq(feat.qualifiers["translation"][0]),
                            id=label, description=desc)
             proteins.append(aa)
+            fam_proteins[family].append(aa)
 
         manifest.append({
             "locus_tag": paper_tag,
@@ -148,10 +168,30 @@ def main():
         w.writeheader()
         w.writerows(manifest)
 
+    # Per-family files. Every family gets an .fna; a family whose members are
+    # all pseudogenes would get no .faa, but none in the current CSV is.
+    stems = {}
+    for family in fam_nucleotides:
+        stem = family_filename(family)
+        if stem in stems.values() or stem == "ompeome":
+            sys.exit(f"ERROR: family {family!r} maps to a filename already "
+                     f"in use ({stem})")
+        stems[family] = stem
+    for family, stem in stems.items():
+        SeqIO.write(fam_nucleotides[family],
+                    os.path.join(args.outdir, f"{stem}.fna"), "fasta")
+        if fam_proteins[family]:
+            SeqIO.write(fam_proteins[family],
+                        os.path.join(args.outdir, f"{stem}.faa"), "fasta")
+
     print(f"wrote ompeome.fna ({len(nucleotides)} records), "
           f"ompeome.faa ({len(proteins)}) and manifest.csv", file=sys.stderr)
-    for family, n in sorted(Counter(m["family"] for m in manifest).items()):
-        print(f"  {n:3d}  {family}", file=sys.stderr)
+    print("per-family files (nt / aa records):", file=sys.stderr)
+    for family, stem in sorted(stems.items()):
+        print(f"  {len(fam_nucleotides[family]):3d} / "
+              f"{len(fam_proteins[family]):3d}  {stem}.fna"
+              f"{', ' + stem + '.faa' if fam_proteins[family] else ''}",
+              file=sys.stderr)
     for m in manifest:
         if m["pseudogene"] == "yes":
             print(f"NOTE: {m['locus_tag']} is a pseudogene, nucleotide only",
