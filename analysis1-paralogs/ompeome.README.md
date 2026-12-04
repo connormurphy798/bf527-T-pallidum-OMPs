@@ -21,12 +21,15 @@ The 26 proteins of the *T. pallidum* OMPeome as defined by Hawley et al. 2021
 Most families are given no common names in the paper — only `TP0326`/BamA,
 `TP0515`/LptD and `TP0897`/TprK are named there (`name_source=paper`).
 
-The Tpr letter names were taken from the **AE000520 annotation itself**
-(`name_source=genbank`), where each CDS carries a product such as
-`tpr protein C (tprC)`. They are not from the Hawley paper and not from
-recollection. The 8-stranded, FadL-like and OMF members have no common name in
-either source, so `name` is blank for them — GenBank calls them only
-`predicted coding region TPxxxx`.
+The Tpr letter names were taken from the **GenBank annotation itself**
+(`name_source=genbank`). They were first read from AE000520.1, where each CDS
+carries a product such as `tpr protein C (tprC)`. CP004010.2, which the
+sequences now come from (see below), gives the same letters, e.g.
+`Tpr protein C`. They are not from the Hawley paper and not from recollection.
+The 8-stranded, FadL-like and OMF members have no common name in any of these
+sources, so `name` is blank for them. AE000520.1 calls them only
+`predicted coding region TPxxxx`, and CP004010.2 calls them `hypothetical
+protein` or `putative (outer) membrane protein`.
 
 ## Two caveats carried over from the source
 
@@ -35,8 +38,10 @@ either source, so `name` is blank for them — GenBank calls them only
    II. The CT-region (MOSPC) matrix prints `TP0316` there instead. `TP0316` is
    correct, on three independent grounds: its MOSPC row/column is blank; the
    main text says TprF is C-terminally truncated in Nichols and so has no MOSPC
-   domain to compare; and AE000520 annotates `TP_0316` as
+   domain to compare; and AE000520.1 annotates `TP_0316` as
    `tpr protein F (tprF), authentic frameshift` while `TP_0317` is `tprG`.
+   CP004010.2 agrees: `TPANIC_0316` is a pseudogene noted as
+   `Tpr protein F; frameshift`, and `TPANIC_0317` is `Tpr protein G`.
 
 2. **TprA is absent.** The main text says TprA and TprF are both truncated in
    Nichols, but only TprF (TP0316) appears in Table S6. TprA has no row, so it
@@ -47,6 +52,9 @@ either source, so `name` is blank for them — GenBank calls them only
 Retrieval note: the supplement is not in the Europe PMC full-text XML. It is
 inside the supplementary-files ZIP at
 `https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8407342/supplementaryFiles`.
+Downloading it from the SCC failed in December 2026 (TLS errors with the system
+OpenSSL, then HTTP 500), so a copy was placed in this directory by hand as
+`hawley_2021_supp.pdf`. It is the publisher's file and is not tracked in git.
 
 ## Getting the sequences
 
@@ -55,7 +63,7 @@ inside the supplementary-files ZIP at
     python3 fetch_sequences.py
 
 `fetch_sequences.py` reads this CSV and pulls every member from GenBank
-AE000520 via NCBI E-utilities, writing everything into `sequences/`:
+**CP004010.2** via NCBI E-utilities, writing everything into `sequences/`:
 
 - `ompeome.faa`, `ompeome.fna` — all members
 - `manifest.csv` — lengths and products
@@ -65,17 +73,20 @@ AE000520 via NCBI E-utilities, writing everything into `sequences/`:
 
 Each defline carries the family:
 
-    >TP0117 TprC | Tpr | tpr protein C (tprC) | AE000520:TP_0117
+    >TP0117 TprC | Tpr | Tpr protein C | CP004010.2:TPANIC_0117
 
 `Tpr.fna` has 11 records but `Tpr.faa` only 10 (TP0316 is a pseudogene; see below).
 
-The annotated genome is fetched once and cached as `sequences/AE000520.gb` (~2.4 MB), so
-reruns need no network. Delete that file to force a refetch.
+The annotated genome is fetched once and cached as `sequences/CP004010.2.gb`
+(~2.4 MB), so reruns need no network. Delete that file to force a refetch. The
+accession is pinned to version 2, so an NCBI update cannot change the
+sequences without a deliberate edit to the script.
 
 Two things it handles that a naive lookup gets wrong:
 
-- **Locus tag spelling.** AE000520 writes `TP_0326`, not the paper's `TP0326`.
-  A direct match on the paper's spelling silently returns nothing for all 26.
+- **Locus tag spelling.** CP004010 writes `TPANIC_0326` (and AE000520 writes
+  `TP_0326`), not the paper's `TP0326`. A direct match on the paper's spelling
+  silently returns nothing for all 26.
 - **TP0316 has no CDS.** It is a pseudogene, so it is absent from the genome's
   translated CDS set. The script falls back to the gene feature's genomic span,
   so you get 26 nucleotide records but only **25 proteins**. Any downstream step
@@ -83,3 +94,58 @@ Two things it handles that a naive lookup gets wrong:
 
 Optional `--email` / `NCBI_EMAIL` and `--api-key` / `NCBI_API_KEY` are passed to
 NCBI if set; neither is required at this request volume.
+
+## Which genome record, and how it relates to Hawley's residue numbers
+
+There are two annotated GenBank records of the Nichols genome:
+
+- **AE000520.1**: the original 1998 genome (Fraser et al.).
+- **CP004010.2**: the 2013 resequencing (Petrosova et al., PLoS ONE
+  8:e74319, PMID 24058545), with locus tags `TPANIC_xxxx`.
+
+`fetch_sequences.py` used AE000520.1 until December 2026 and now uses
+CP004010.2. TP0316 has no translation in either record. Of the other 25
+proteins, 20 have identical translations in the two records, and these five
+differ:
+
+| Protein | AE000520.1 | CP004010.2 | Difference |
+|---|---|---|---|
+| TP0126 | 291 aa | 223 aa | different start codon; CP004010.2 lacks the first 68 residues, the rest is identical |
+| TP0856 | 325 aa | 394 aa | identical through residue 315; AE000520.1 then diverges and stops at 325, as a frameshift would |
+| TP0859 | 232 aa | 494 aa | AE000520.1 is the first 232 residues of the CP004010.2 protein |
+| TP0620 (TprI) | 609 aa | 609 aa | 1 substitution |
+| TP0897 (TprK) | 505 aa | 506 aa | 16 substitutions and a 1-residue length difference (TprK is antigenically variable) |
+
+**Hawley Fig. S8B (FadL-like ECL boundaries)** matches CP004010.2, not
+AE000520.1. All five start codons are the same in both records, and the
+figure's protein lengths and NPA/NAA motif positions agree with CP004010.2
+except where noted:
+
+| Protein | Fig. S8B length | CP004010.2 | Motif in figure | Motif in CP004010.2 |
+|---|---|---|---|---|
+| TP0548 | 434 | 434 | NPA at 91-93 | NPA at **99-101** (91-93 is DDA) |
+| TP0856 | **393** | **394** | NPA at 76-78 | NPA at 76-78 |
+| TP0858 | 408 | 408 | NPA at 88-90 | NPA at 88-90 |
+| TP0859 | 494 | 494 | NAA at 139-141 | NAA at 139-141 |
+| TP0865 | 479 | 479 | NAA at 137-139 | NAA at 137-139 |
+
+Two caveats for anyone using these ECL boundaries:
+
+- **TP0856 is one residue longer in CP004010.2 (394) than in the figure
+  (393).** The motif position agrees, so the N-terminal numbering is the same
+  and the difference is at or near the C-terminus, past ECL7 (370-384).
+  AE000520.1 is much further off (325 aa) and has no ECL7 at all: everything
+  after residue 315 is frameshifted sequence. TP0856 is one of the two FadL
+  orthologs studied in Delgado et al. 2022, so its ECLs should be taken from
+  CP004010.2.
+- **TP0548's NPA motif** is at 99-101 in both records, not 91-93 as the figure
+  says. Neither record explains this, so it may be an error in the figure.
+  Check the TP0548 ECL boundaries against the sequence before using them.
+
+**Hawley Fig. S7B (8-stranded barrel ECL boundaries)** matches neither record.
+The figure gives lengths of 228, 225, 189 and 220 for TP0126, TP0479, TP0698
+and TP0733. CP004010.2 has 223, 224, 181 and 219, and AE000520.1 has 291, 224,
+181 and 219. The figure marks an alternate start site for TP0479, so Hawley
+probably chose start codons for these proteins that differ from both records.
+Their ECL numbering cannot be transferred to these sequences without first
+aligning against the figure's sequences (Fig. S7A).

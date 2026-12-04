@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Pull protein and CDS nucleotide sequences for the OMPeome from GenBank AE000520.
+"""Pull protein and CDS nucleotide sequences for the OMPeome from GenBank CP004010.2.
 
-Reads ompeome.csv, fetches the annotated T. pallidum Nichols genome once from
-NCBI E-utilities, and writes ompeome.faa, ompeome.fna and manifest.csv, plus
-one <family>.faa and <family>.fna per family in the CSV (spaces in the family
-name become underscores, e.g. 8-stranded_beta-barrel.faa). Everything it
-writes, including the cached GenBank record, goes into sequences/ next to this
-script (override with --outdir and --cache). Deflines are
-rewritten to the paper's locus-tag style and carry the family.
+CP004010.2 is the resequenced T. pallidum Nichols genome (Petrosova et al.
+2013, PLoS ONE 8:e74319). It is used instead of the original 1998 record
+AE000520.1, whose TP0856 and TP0859 are truncated relative to the resequence
+(325 vs 394 aa and 232 vs 494 aa). CP004010.2 also matches the residue
+numbering of the Hawley et al. 2021 FadL-like figure (Fig. S8B). See
+ompeome.README.md for the differences between the two records.
+
+Reads ompeome.csv, fetches the annotated genome once from NCBI E-utilities,
+and writes ompeome.faa, ompeome.fna and manifest.csv, plus one <family>.faa
+and <family>.fna per family in the CSV (spaces in the family name become
+underscores, e.g. 8-stranded_beta-barrel.faa). Everything it writes, including
+the cached GenBank record, goes into sequences/ next to this script (override
+with --outdir and --cache). Deflines are rewritten to the paper's locus-tag
+style and carry the family.
 
 Requires biopython (see ../environment.yml):
 
@@ -17,12 +24,12 @@ Requires biopython (see ../environment.yml):
 
 Two things this handles that a naive lookup gets wrong:
 
-  * AE000520 spells locus tags with an underscore (TP_0326), while the paper
-    writes TP0326. Matching the paper's spelling directly returns nothing,
-    silently, for all 26 proteins.
-  * TP0316 (tprF) is a pseudogene with an authentic frameshift. It has a gene
-    feature but no CDS and no translation, so you get 26 nucleotide records but
-    only 25 proteins.
+  * CP004010 spells locus tags TPANIC_0326, while the paper writes TP0326.
+    Matching the paper's spelling directly returns nothing, silently, for all
+    26 proteins.
+  * TP0316 (tprF) is a pseudogene with a frameshift. It has a gene feature but
+    no CDS and no translation, so you get 26 nucleotide records but only 25
+    proteins.
 """
 
 import argparse
@@ -36,7 +43,9 @@ from Bio import Entrez, SeqIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 
-ACCESSION = "AE000520"
+# Pinned to a version so a future NCBI update cannot silently change sequences.
+ACCESSION = "CP004010.2"
+LOCUS_PREFIX = "TPANIC_"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -60,13 +69,17 @@ def load_genome(cache, email, api_key):
             fh.write(data)
     else:
         print(f"using cached {os.path.basename(cache)}", file=sys.stderr)
-    return SeqIO.read(cache, "genbank")
+    record = SeqIO.read(cache, "genbank")
+    if record.id != ACCESSION:
+        sys.exit(f"{cache} holds {record.id}, expected {ACCESSION}; "
+                 f"delete it to refetch")
+    return record
 
 
 def index_features(record):
     """{locus_tag: feature}, preferring CDS and falling back to gene.
 
-    The gene fallback is what lets pseudogenes such as TP_0316 still yield a
+    The gene fallback is what lets pseudogenes such as TPANIC_0316 still yield a
     nucleotide sequence.
     """
     by_tag = {}
@@ -117,7 +130,8 @@ def main():
     fam_proteins, fam_nucleotides = defaultdict(list), defaultdict(list)
     for row in rows:
         paper_tag = row["locus_tag"]
-        gb_tag = "TP_" + paper_tag[2:] if paper_tag.startswith("TP") else paper_tag
+        gb_tag = (LOCUS_PREFIX + paper_tag[2:] if paper_tag.startswith("TP")
+                  else paper_tag)
         feat = by_tag.get(gb_tag)
         if feat is None:
             missing.append(paper_tag)
@@ -125,7 +139,12 @@ def main():
 
         name = row.get("name") or ""
         family = row.get("family") or "unclassified"
-        product = feat.qualifiers.get("product", ["pseudogene; no CDS annotated"])[0]
+        product = feat.qualifiers.get("product", [None])[0]
+        if product is None:
+            # Pseudogenes have only a gene feature, whose /note carries the
+            # description (TP0316: "Tpr protein F; frameshift").
+            note = feat.qualifiers.get("note", ["no CDS annotated"])[0]
+            product = f"pseudogene: {note}"
         # The leading "|" keeps the field layout identical whether or not the
         # protein has a common name, so family is always field 1 of the
         # defline. Without it, an unnamed entry shifts family into field 0.

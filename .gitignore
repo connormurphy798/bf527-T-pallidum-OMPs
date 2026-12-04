@@ -1,4 +1,7 @@
 # Cached GenBank record for T. pallidum Nichols (~2.4 MB), downloaded by
 # analysis1-paralogs/fetch_sequences.py. Regenerated on demand; delete it to
 # force a refetch from NCBI.
-analysis1-paralogs/sequences/AE000520.gb
+analysis1-paralogs/sequences/*.gb
+
+# PDFs (e.g. publishers' supplementary files) are kept local, not committed.
+*.pdf
