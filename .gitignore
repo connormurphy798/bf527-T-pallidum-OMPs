@@ -5,3 +5,8 @@ analysis1-paralogs/sequences/*.gb
 
 # PDFs (e.g. publishers' supplementary files) are kept local, not committed.
 *.pdf
+
+# UniProt proteomes and the BLAST databases built from them (~31 MB), downloaded
+# by analysis2-orthologs/analysis2.ipynb. Regenerated on demand; the BLAST
+# results themselves are small and stay in analysis2-orthologs/blast/.
+analysis2-orthologs/db/
