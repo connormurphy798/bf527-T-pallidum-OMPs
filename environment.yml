@@ -7,9 +7,10 @@ channels:
 
 dependencies:
   - python=3.12
-  - biopython=1.88   # SeqIO/SeqFeature parsing + Entrez access for CP004010.2
+  - biopython=1.88   # SeqIO/SeqFeature parsing, Entrez access for CP004010.2,
+                     # and PairwiseAligner for Needleman-Wunsch (replaced
+                     # clustalo: analysis1 aligns only two loops at a time)
   - ipykernel        # lets Jupyter use this env as a kernel
-  - clustalo=1.2.4   # alignment + percent-identity matrices (--percent-id)
   - matplotlib=3.10  # similarity heatmaps
   - blast=2.17.0     # BLAST+ (makeblastdb/blastp) for reciprocal best hits
   - pandas=3.1.2     # tabulating BLAST hits

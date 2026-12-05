@@ -163,13 +163,28 @@ Two caveats for anyone using these ECL boundaries:
      so it is not an artifact of one alignment.
 
   The implied correction varies from +6 to +10 across the loops, so it is too
-  variable to apply as a single constant. `analysis1.ipynb` therefore defines
-  each ECL block from the other four proteins and reads TP0548's loop off that
-  block. Sliced that way, TP0548 lines up with the conserved motifs that its
-  printed coordinates cut across (ECL4 gains the `N..G` shared by all five).
-  The aligner is Clustal Omega; MAFFT L-INS-i puts every block at the same
-  columns and returns byte-identical loop sequences, so the choice of aligner
-  changes nothing downstream.
+  variable to apply as a single constant.
+
+  **`analysis1.ipynb` therefore drops TP0548 and reports the other four.**
+  There is no usable coordinate for it: its printed numbers are wrong on the
+  evidence above, and no constant offset repairs them. Its loops could be
+  projected from an alignment of the other four — earlier versions of the
+  analysis did exactly that, and the result lines up with conserved motifs
+  that the printed coordinates cut across (ECL4 gains the `N..G` shared by
+  all five), so the projection is probably close to right. It was dropped
+  anyway, because a projected loop is a different kind of measurement from
+  the other four: those are read straight from the publication, while that
+  one would be inferred by us from an alignment, and the two should not sit
+  in the same similarity matrix without comment. Four rows of one kind beat
+  five rows of two kinds for a question this simple. Anyone wanting TP0548
+  back should reinstate the projection and label it as derived.
+
+  The remaining four are sliced at exactly the residue ranges Fig. S8B
+  prints, with no alignment anywhere in the analysis. Widening them to a
+  union of alignment columns across the family — which an earlier version
+  also did — pulls in membrane-proximal barrel residues that are conserved
+  because they are structural, not because they are exposed, and that
+  inflates apparent similarity in the low-similarity pairs specifically.
 
   One thing this does not explain: the figure's TP0548 bar ends at 434, which
   matches the sequence length exactly, and a uniform 8-residue shift would
