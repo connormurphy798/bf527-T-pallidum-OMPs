@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pull protein and CDS nucleotide sequences for the OMPeome from GenBank CP004010.2.
+"""Pull protein and CDS sequences for one OMP family from GenBank CP004010.2.
 
 CP004010.2 is the resequenced T. pallidum Nichols genome (Petrosova et al.
 2013, PLoS ONE 8:e74319). It is used instead of the original 1998 record
@@ -8,10 +8,12 @@ AE000520.1, whose TP0856 and TP0859 are truncated relative to the resequence
 numbering of the Hawley et al. 2021 FadL-like figure (Fig. S8B). See
 ompeome.README.md for the differences between the two records.
 
-Reads ompeome.csv, fetches the annotated genome once from NCBI E-utilities,
-and writes ompeome.faa, ompeome.fna and manifest.csv, plus one <family>.faa
-and <family>.fna per family in the CSV (spaces in the family name become
-underscores, e.g. 8-stranded_beta-barrel.faa). Everything it writes, including
+Reads ompeome.csv, the full 26-protein OMPeome roster (see
+ompeome.README.md), and selects one family from it: FadL-like by default, the
+five proteins this project analyses. Fetches the annotated genome once from
+NCBI E-utilities and writes <family>.faa, <family>.fna and manifest.csv.
+Spaces in the family name become underscores, so --family "8-stranded
+beta-barrel" writes 8-stranded_beta-barrel.faa. Everything it writes, including
 the cached GenBank record, goes into sequences/ next to this script (override
 with --outdir and --cache). Deflines are rewritten to the paper's locus-tag
 style and carry the family.
@@ -24,12 +26,11 @@ Requires biopython (see ../environment.yml):
 
 Two things this handles that a naive lookup gets wrong:
 
-  * CP004010 spells locus tags TPANIC_0326, while the paper writes TP0326.
-    Matching the paper's spelling directly returns nothing, silently, for all
-    26 proteins.
-  * TP0316 (tprF) is a pseudogene with a frameshift. It has a gene feature but
-    no CDS and no translation, so you get 26 nucleotide records but only 25
-    proteins.
+  * CP004010 spells locus tags TPANIC_0856, while the paper writes TP0856.
+    Matching the paper's spelling directly returns nothing, silently.
+  * A pseudogene has a gene feature but no CDS and so no translation, giving a
+    nucleotide record but no protein. No FadL-like protein is one, but TP0316
+    (tprF) is, so --family Tpr yields 11 nucleotide records and 10 proteins.
 """
 
 import argparse
@@ -37,7 +38,6 @@ import csv
 import os
 import re
 import sys
-from collections import defaultdict
 
 from Bio import Entrez, SeqIO
 from Bio.Seq import Seq
@@ -46,6 +46,7 @@ from Bio.SeqRecord import SeqRecord
 # Pinned to a version so a future NCBI update cannot silently change sequences.
 ACCESSION = "CP004010.2"
 LOCUS_PREFIX = "TPANIC_"
+FAMILY = "FadL-like"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -103,6 +104,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", default=os.path.join(HERE, "ompeome.csv"))
+    ap.add_argument("--family", default=FAMILY,
+                    help=f"which family in the CSV to fetch (default: {FAMILY})")
     ap.add_argument("--outdir", default=os.path.join(HERE, "sequences"),
                     help="where all outputs go (default: sequences/ next to "
                          "this script)")
@@ -117,17 +120,23 @@ def main():
         args.cache = os.path.join(args.outdir, f"{ACCESSION}.gb")
 
     with open(args.csv, newline="") as fh:
-        rows = list(csv.DictReader(fh))
-    if not rows:
+        roster = list(csv.DictReader(fh))
+    if not roster:
         sys.exit(f"no rows in {args.csv}")
-    print(f"{len(rows)} proteins requested from {os.path.basename(args.csv)}",
+    rows = [r for r in roster if r.get("family") == args.family]
+    if not rows:
+        families = sorted({r.get("family", "") for r in roster})
+        sys.exit(f"no rows with family {args.family!r} in {args.csv}; "
+                 f"the CSV has: {', '.join(families)}")
+    stem = family_filename(args.family)
+    print(f"{len(rows)} {args.family} proteins requested from "
+          f"{os.path.basename(args.csv)} (of {len(roster)} in the roster)",
           file=sys.stderr)
 
     record = load_genome(args.cache, args.email, args.api_key)
     by_tag = index_features(record)
 
     proteins, nucleotides, manifest, missing = [], [], [], []
-    fam_proteins, fam_nucleotides = defaultdict(list), defaultdict(list)
     for row in rows:
         paper_tag = row["locus_tag"]
         gb_tag = (LOCUS_PREFIX + paper_tag[2:] if paper_tag.startswith("TP")
@@ -154,13 +163,11 @@ def main():
         # extract() applies strand and compound locations for us.
         nt = SeqRecord(feat.extract(record.seq), id=label, description=desc)
         nucleotides.append(nt)
-        fam_nucleotides[family].append(nt)
         aa = None
         if "translation" in feat.qualifiers:
             aa = SeqRecord(Seq(feat.qualifiers["translation"][0]),
                            id=label, description=desc)
             proteins.append(aa)
-            fam_proteins[family].append(aa)
 
         manifest.append({
             "locus_tag": paper_tag,
@@ -179,38 +186,16 @@ def main():
         sys.exit(f"ERROR: not found in {ACCESSION}: {', '.join(missing)}")
 
     os.makedirs(args.outdir, exist_ok=True)
-    SeqIO.write(proteins, os.path.join(args.outdir, "ompeome.faa"), "fasta")
-    SeqIO.write(nucleotides, os.path.join(args.outdir, "ompeome.fna"), "fasta")
+    SeqIO.write(proteins, os.path.join(args.outdir, f"{stem}.faa"), "fasta")
+    SeqIO.write(nucleotides, os.path.join(args.outdir, f"{stem}.fna"), "fasta")
 
     with open(os.path.join(args.outdir, "manifest.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(manifest[0].keys()))
         w.writeheader()
         w.writerows(manifest)
 
-    # Per-family files. Every family gets an .fna; a family whose members are
-    # all pseudogenes would get no .faa, but none in the current CSV is.
-    stems = {}
-    for family in fam_nucleotides:
-        stem = family_filename(family)
-        if stem in stems.values() or stem == "ompeome":
-            sys.exit(f"ERROR: family {family!r} maps to a filename already "
-                     f"in use ({stem})")
-        stems[family] = stem
-    for family, stem in stems.items():
-        SeqIO.write(fam_nucleotides[family],
-                    os.path.join(args.outdir, f"{stem}.fna"), "fasta")
-        if fam_proteins[family]:
-            SeqIO.write(fam_proteins[family],
-                        os.path.join(args.outdir, f"{stem}.faa"), "fasta")
-
-    print(f"wrote ompeome.fna ({len(nucleotides)} records), "
-          f"ompeome.faa ({len(proteins)}) and manifest.csv", file=sys.stderr)
-    print("per-family files (nt / aa records):", file=sys.stderr)
-    for family, stem in sorted(stems.items()):
-        print(f"  {len(fam_nucleotides[family]):3d} / "
-              f"{len(fam_proteins[family]):3d}  {stem}.fna"
-              f"{', ' + stem + '.faa' if fam_proteins[family] else ''}",
-              file=sys.stderr)
+    print(f"wrote {stem}.fna ({len(nucleotides)} records), "
+          f"{stem}.faa ({len(proteins)}) and manifest.csv", file=sys.stderr)
     for m in manifest:
         if m["pseudogene"] == "yes":
             print(f"NOTE: {m['locus_tag']} is a pseudogene, nucleotide only",
