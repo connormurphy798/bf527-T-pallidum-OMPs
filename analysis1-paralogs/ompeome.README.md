@@ -62,20 +62,31 @@ OpenSSL, then HTTP 500), so a copy was placed in this directory by hand as
     conda activate bf527-tp-omps
     python3 fetch_sequences.py
 
-`fetch_sequences.py` reads this CSV and pulls every member from GenBank
-**CP004010.2** via NCBI E-utilities, writing everything into `sequences/`:
+`fetch_sequences.py` reads this CSV, selects **one family** from it, and pulls
+those members from GenBank **CP004010.2** via NCBI E-utilities, writing into
+`sequences/`:
 
-- `ompeome.faa`, `ompeome.fna` — all members
+- `<family>.faa`, `<family>.fna` — the family's proteins and CDS
 - `manifest.csv` — lengths and products
-- `<family>.faa`, `<family>.fna` — one pair per family in the CSV, with spaces
-  in the family name replaced by underscores: `stand-alone`,
-  `8-stranded_beta-barrel`, `FadL-like`, `OMF`, `Tpr`
+
+The default family is `FadL-like`, the five proteins this project analyses
+(TP0548, TP0856, TP0858, TP0859, TP0865), so a plain run writes
+`FadL-like.faa` and `FadL-like.fna`. The CSV keeps the full 26-protein roster
+as the record of where those five came from, and `--family` reaches the rest:
+
+    python3 fetch_sequences.py --family Tpr
+    python3 fetch_sequences.py --family "8-stranded beta-barrel"
+
+Spaces in a family name become underscores in the filename. An unknown name
+exits with the list of families the CSV holds.
 
 Each defline carries the family:
 
-    >TP0117 TprC | Tpr | Tpr protein C | CP004010.2:TPANIC_0117
+    >TP0856 | FadL-like | hypothetical protein | CP004010.2:TPANIC_0856
 
-`Tpr.fna` has 11 records but `Tpr.faa` only 10 (TP0316 is a pseudogene; see below).
+Families other than FadL-like may hold a pseudogene, which yields a nucleotide
+record but no protein: `--family Tpr` gives 11 of the former and 10 of the
+latter (TP0316; see below).
 
 The annotated genome is fetched once and cached as `sequences/CP004010.2.gb`
 (~2.4 MB), so reruns need no network. Delete that file to force a refetch. The
@@ -84,13 +95,14 @@ sequences without a deliberate edit to the script.
 
 Two things it handles that a naive lookup gets wrong:
 
-- **Locus tag spelling.** CP004010 writes `TPANIC_0326` (and AE000520 writes
-  `TP_0326`), not the paper's `TP0326`. A direct match on the paper's spelling
-  silently returns nothing for all 26.
-- **TP0316 has no CDS.** It is a pseudogene, so it is absent from the genome's
-  translated CDS set. The script falls back to the gene feature's genomic span,
-  so you get 26 nucleotide records but only **25 proteins**. Any downstream step
-  that assumes 26 of each will be wrong.
+- **Locus tag spelling.** CP004010 writes `TPANIC_0856` (and AE000520 writes
+  `TP_0856`), not the paper's `TP0856`. A direct match on the paper's spelling
+  silently returns nothing at all.
+- **Pseudogenes have no CDS**, so they are absent from the genome's translated
+  CDS set. The script falls back to the gene feature's genomic span, giving a
+  nucleotide record and no protein. This does not arise for `FadL-like`, where
+  all five are intact, but it does for `--family Tpr` (TP0316/TprF), where any
+  downstream step assuming equal counts will be wrong.
 
 Optional `--email` / `NCBI_EMAIL` and `--api-key` / `NCBI_API_KEY` are passed to
 NCBI if set; neither is required at this request volume.
@@ -155,6 +167,9 @@ Two caveats for anyone using these ECL boundaries:
   each ECL block from the other four proteins and reads TP0548's loop off that
   block. Sliced that way, TP0548 lines up with the conserved motifs that its
   printed coordinates cut across (ECL4 gains the `N..G` shared by all five).
+  The aligner is Clustal Omega; MAFFT L-INS-i puts every block at the same
+  columns and returns byte-identical loop sequences, so the choice of aligner
+  changes nothing downstream.
 
   One thing this does not explain: the figure's TP0548 bar ends at 434, which
   matches the sequence length exactly, and a uniform 8-residue shift would

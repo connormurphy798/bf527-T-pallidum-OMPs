@@ -9,6 +9,7 @@ dependencies:
   - python=3.12
   - biopython=1.88   # SeqIO/SeqFeature parsing + Entrez access for CP004010.2
   - ipykernel        # lets Jupyter use this env as a kernel
-  - mafft=7.526      # L-INS-i alignment of the FadL-like family
+  - clustalo=1.2.4   # alignment + percent-identity matrices (--percent-id)
+  - matplotlib=3.10  # similarity heatmaps
   - blast=2.17.0     # BLAST+ (makeblastdb/blastp) for reciprocal best hits
   - pandas=3.1.2     # tabulating BLAST hits
