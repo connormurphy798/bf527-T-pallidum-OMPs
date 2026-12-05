@@ -155,6 +155,9 @@ Two caveats for anyone using these ECL boundaries:
   each ECL block from the other four proteins and reads TP0548's loop off that
   block. Sliced that way, TP0548 lines up with the conserved motifs that its
   printed coordinates cut across (ECL4 gains the `N..G` shared by all five).
+  The aligner is Clustal Omega; MAFFT L-INS-i puts every block at the same
+  columns and returns byte-identical loop sequences, so the choice of aligner
+  changes nothing downstream.
 
   One thing this does not explain: the figure's TP0548 bar ends at 434, which
   matches the sequence length exactly, and a uniform 8-residue shift would
