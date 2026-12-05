@@ -138,9 +138,30 @@ Two caveats for anyone using these ECL boundaries:
   after residue 315 is frameshifted sequence. TP0856 is one of the two FadL
   orthologs studied in Delgado et al. 2022, so its ECLs should be taken from
   CP004010.2.
-- **TP0548's NPA motif** is at 99-101 in both records, not 91-93 as the figure
-  says. Neither record explains this, so it may be an error in the figure.
-  Check the TP0548 ECL boundaries against the sequence before using them.
+- **TP0548's printed coordinates run about 8 residues low**, so they should
+  not be used as-is. Two independent checks agree:
+
+  1. Fig. S8B labels its NPA motif `91-93`, but residues 91-93 of the sequence
+     are `DDA`; `NPA` is at 99-101. This needs no alignment, just a lookup.
+  2. Aligning the five full-length proteins puts TP0548's printed ECL starts
+     8-10 columns ahead of the other four, which agree with each other to
+     within 0-3 columns at every loop from ECL2 to ECL7. Nine alignment
+     strategies (MAFFT L-INS-i, G-INS-i, E-INS-i, FFT-NS-2, two gap-penalty
+     settings, BLOSUM45, MUSCLE and Clustal Omega) all reproduce the same gap,
+     so it is not an artifact of one alignment.
+
+  The implied correction varies from +6 to +10 across the loops, so it is too
+  variable to apply as a single constant. `analysis1.ipynb` therefore defines
+  each ECL block from the other four proteins and reads TP0548's loop off that
+  block. Sliced that way, TP0548 lines up with the conserved motifs that its
+  printed coordinates cut across (ECL4 gains the `N..G` shared by all five).
+
+  One thing this does not explain: the figure's TP0548 bar ends at 434, which
+  matches the sequence length exactly, and a uniform 8-residue shift would
+  overrun it. The figure's internal ticks and its end label are therefore not
+  mutually consistent, and which one reflects the modelled construct is
+  unknown. ECL1 is also an exception, showing no offset, but the other four
+  scatter over 9 columns there, so ECL1's consensus is too soft to judge.
 
 **Hawley Fig. S7B (8-stranded barrel ECL boundaries)** matches neither record.
 The figure gives lengths of 228, 225, 189 and 220 for TP0126, TP0479, TP0698
