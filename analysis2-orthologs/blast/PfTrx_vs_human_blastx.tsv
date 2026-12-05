@@ -1,0 +1,6 @@
+seq	sp|P10599|THIO_HUMAN	27.273	66	48	0	46	243	23	88	4.71e-08	47.0	303	105	65	1	Thioredoxin OS=Homo sapiens OX=9606 GN=TXN PE=1 SV=3
+seq	sp|Q86VQ3|TXND2_HUMAN	32.812	64	43	0	46	237	471	534	1.48e-05	42.0	303	553	63	1	Thioredoxin domain-containing protein 2 OS=Homo sapiens OX=9606 GN=TXNDC2 PE=1 SV=4
+seq	sp|Q8NBS9|TXND5_HUMAN	24.000	75	53	1	37	249	338	412	0.003	35.0	303	432	75	1	Thioredoxin domain-containing protein 5 OS=Homo sapiens OX=9606 GN=TXNDC5 PE=1 SV=2
+seq	sp|Q8NBS9|TXND5_HUMAN	22.667	75	55	1	22	237	200	274	0.047	32.0	303	432	75	1	Thioredoxin domain-containing protein 5 OS=Homo sapiens OX=9606 GN=TXNDC5 PE=1 SV=2
+seq	sp|O14530|TXND9_HUMAN	27.419	62	45	0	46	231	92	153	0.010	33.5	303	226	61	1	Thioredoxin domain-containing protein 9 OS=Homo sapiens OX=9606 GN=TXNDC9 PE=1 SV=2
+seq	sp|P13667|PDIA4_HUMAN	25.758	66	45	1	46	231	197	262	0.026	32.7	303	645	61	1	Protein disulfide-isomerase A4 OS=Homo sapiens OX=9606 GN=PDIA4 PE=1 SV=2
