@@ -10,3 +10,4 @@ dependencies:
   - biopython=1.88   # SeqIO/SeqFeature parsing + Entrez access for CP004010.2
   - ipykernel        # lets Jupyter use this env as a kernel
   - clustalo=1.2.4   # alignment + percent-identity matrices (--percent-id)
+  - matplotlib=3.10  # similarity heatmaps
