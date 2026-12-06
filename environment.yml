@@ -11,6 +11,7 @@ dependencies:
                      # and PairwiseAligner for Needleman-Wunsch (replaced
                      # clustalo: analysis1 aligns only two loops at a time)
   - ipykernel        # lets Jupyter use this env as a kernel
-  - matplotlib=3.10  # similarity heatmaps
+  - clustalo=1.2.4   # alignment + percent-identity matrices (--percent-id)
+  - matplotlib=3.10  # similarity heatmaps; analysis 2 identity strip plot
   - blast=2.17.0     # BLAST+ (makeblastdb/blastp) for reciprocal best hits
   - pandas=3.1.2     # tabulating BLAST hits

@@ -1,0 +1,6 @@
+target	hits	species_with_hits	best_hit	best_protein	best_organism	pident	qcovs	bitscore	max_pident_any_hit
+Lactobacillus	150	61	C8PCV3	Thioredoxin	Lactobacillus iners DSM 13335	35.526	75	60.1	39.726
+Bacteroides	177	52	A0ABT7X4F6	Thioredoxin	Bacteroides gallinaceum	33.824	66	49.3	40.0
+Bifidobacterium	36	36	A0A2U2MUN9	Thioredoxin	Bifidobacterium catulorum	31.034	57	41.2	35.849
+human	5	1	P10599	Thioredoxin	Homo sapiens	27.273	65	47.0	32.812
+Akkermansia	6	4	A0A1C7PAH2	Thioredoxin	Akkermansia glycaniphila	22.368	74	38.5	34.091
