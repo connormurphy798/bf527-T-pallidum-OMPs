@@ -10,3 +10,6 @@ analysis1-paralogs/sequences/*.gb
 # by analysis2-orthologs/analysis2.ipynb. Regenerated on demand; the BLAST
 # results themselves are small and stay in analysis2-orthologs/blast/.
 analysis2-orthologs/db/
+
+# macOS Finder metadata, created whenever a folder is opened.
+.DS_Store
