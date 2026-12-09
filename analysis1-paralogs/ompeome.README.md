@@ -23,13 +23,18 @@ Most families are given no common names in the paper — only `TP0326`/BamA,
 
 The Tpr letter names were taken from the **GenBank annotation itself**
 (`name_source=genbank`). They were first read from AE000520.1, where each CDS
-carries a product such as `tpr protein C (tprC)`. CP004010.2, which the
-sequences now come from (see below), gives the same letters, e.g.
-`Tpr protein C`. They are not from the Hawley paper and not from recollection.
+carries a product such as `tpr protein C (tprC)`. CP004010.2 gives the same
+letters, e.g. `Tpr protein C`. They are not from the Hawley paper and not from
+recollection. NC_021490.2, the RefSeq record the sequences now come from (see
+below), drops the letters for generic products such as `major outer sheath
+N-terminal domain-containing protein`, and calls both TP0117 and TP0131
+`pore-forming outer membrane protein TprC`. Its products should not be used as
+names.
 The 8-stranded, FadL-like and OMF members have no common name in any of these
 sources, so `name` is blank for them. AE000520.1 calls them only
 `predicted coding region TPxxxx`, and CP004010.2 calls them `hypothetical
-protein` or `putative (outer) membrane protein`.
+protein` or `putative (outer) membrane protein`. NC_021490.2 calls all five
+FadL-like proteins `UPF0164 family protein`.
 
 ## Two caveats carried over from the source
 
@@ -63,7 +68,7 @@ OpenSSL, then HTTP 500), so a copy was placed in this directory by hand as
     python3 fetch_sequences.py
 
 `fetch_sequences.py` reads this CSV, selects **one family** from it, and pulls
-those members from GenBank **CP004010.2** via NCBI E-utilities, writing into
+those members from RefSeq **NC_021490.2** via NCBI E-utilities, writing into
 `sequences/`:
 
 - `<family>.faa`, `<family>.fna` — the family's proteins and CDS
@@ -82,13 +87,17 @@ exits with the list of families the CSV holds.
 
 Each defline carries the family:
 
-    >TP0856 | FadL-like | hypothetical protein | CP004010.2:TPANIC_0856
+    >TP0856 | FadL-like | UPF0164 family protein | NC_021490.2:TPANIC_RS04235
 
 Families other than FadL-like may hold a pseudogene, which yields a nucleotide
-record but no protein: `--family Tpr` gives 11 of the former and 10 of the
-latter (TP0316; see below).
+record but no protein (TP0316; see below).
 
-The annotated genome is fetched once and cached as `sequences/CP004010.2.gb`
+**`--family Tpr` currently fails** on NC_021490.2: RefSeq splits TprK
+(TP0897) into three partial CDS fragments, none carrying the `TPANIC_0897`
+tag, so the script exits with `not found in NC_021490.2: TP0897`. Under
+CP004010.2 the same run gave 11 nucleotide records and 10 proteins.
+
+The annotated genome is fetched once and cached as `sequences/NC_021490.2.gb`
 (~2.4 MB), so reruns need no network. Delete that file to force a refetch. The
 accession is pinned to version 2, so an NCBI update cannot change the
 sequences without a deliberate edit to the script.
@@ -96,11 +105,17 @@ sequences without a deliberate edit to the script.
 Two things it handles that a naive lookup gets wrong:
 
 - **Locus tag spelling.** CP004010 writes `TPANIC_0856` (and AE000520 writes
-  `TP_0856`), not the paper's `TP0856`. A direct match on the paper's spelling
-  silently returns nothing at all.
-- **Pseudogenes have no CDS**, so they are absent from the genome's translated
-  CDS set. The script falls back to the gene feature's genomic span, giving a
-  nucleotide record and no protein. This does not arise for `FadL-like`, where
+  `TP_0856`), not the paper's `TP0856`. RefSeq goes further: it renames the
+  gene `TPANIC_RS04235` and keeps `TPANIC_0856` only as `/old_locus_tag`. The
+  script converts the paper's spelling to `TPANIC_xxxx` and matches it against
+  both `locus_tag` and `old_locus_tag`. Matching either one alone silently
+  returns nothing at all. `manifest.csv` and the deflines report the record's
+  own tag.
+- **Pseudogenes have no translation.** CP004010.2 gives them a gene feature
+  and no CDS, and the script falls back to that feature's genomic span.
+  NC_021490.2 gives them a `/pseudo` CDS with no translation. Either way the
+  result is a nucleotide record and no protein. This does not arise for
+  `FadL-like`, where
   all five are intact, but it does for `--family Tpr` (TP0316/TprF), where any
   downstream step assuming equal counts will be wrong.
 
@@ -109,14 +124,32 @@ NCBI if set; neither is required at this request volume.
 
 ## Which genome record, and how it relates to Hawley's residue numbers
 
-There are two annotated GenBank records of the Nichols genome:
+There are three annotated records of the Nichols genome:
 
 - **AE000520.1**: the original 1998 genome (Fraser et al.).
 - **CP004010.2**: the 2013 resequencing (Petrosova et al., PLoS ONE
   8:e74319, PMID 24058545), with locus tags `TPANIC_xxxx`.
+- **NC_021490.2**: NCBI's RefSeq re-annotation of the CP004010.2 sequence,
+  with locus tags `TPANIC_RSxxxxx` and the old tags kept as `/old_locus_tag`.
 
-`fetch_sequences.py` used AE000520.1 until December 2026 and now uses
-CP004010.2. TP0316 has no translation in either record. Of the other 25
+`fetch_sequences.py` used AE000520.1 until December 2026, then CP004010.2, and
+now uses NC_021490.2.
+
+**NC_021490.2 vs CP004010.2.** All five FadL-like proteins are identical in
+the two records, so everything below about CP004010.2 and Fig. S8B holds for
+NC_021490.2 as well. Across the 26-protein roster, RefSeq differs at three
+loci:
+
+| Protein | CP004010.2 | NC_021490.2 | Difference |
+|---|---|---|---|
+| TP0326 (BamA) | 853 aa | 837 aa | start codon 16 codons downstream; the rest is identical |
+| TP1031 (TprL) | 514 aa | 609 aa | start codon 95 codons upstream; the rest is identical |
+| TP0897 (TprK) | 506 aa | absent | split into three partial CDS with no `old_locus_tag` |
+
+TP0316 is a pseudogene in both. The other 22 have identical translations.
+
+**AE000520.1 vs CP004010.2.** TP0316 has no translation in either record. Of
+the other 25
 proteins, 20 have identical translations in the two records, and these five
 differ:
 

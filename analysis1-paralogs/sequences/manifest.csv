@@ -1,6 +1,6 @@
 locus_tag,genbank_locus_tag,family,subfamily,name,product,protein_len,cds_nt_len,has_protein,pseudogene
-TP0548,TPANIC_0548,FadL-like,,,putative membrane protein,434,1305,yes,no
-TP0856,TPANIC_0856,FadL-like,,,hypothetical protein,394,1185,yes,no
-TP0858,TPANIC_0858,FadL-like,,,hypothetical protein,408,1227,yes,no
-TP0859,TPANIC_0859,FadL-like,,,hypothetical protein,494,1485,yes,no
-TP0865,TPANIC_0865,FadL-like,,,putative outer membrane protein,479,1440,yes,no
+TP0548,TPANIC_RS02695,FadL-like,,,UPF0164 family protein,434,1305,yes,no
+TP0856,TPANIC_RS04235,FadL-like,,,UPF0164 family protein,394,1185,yes,no
+TP0858,TPANIC_RS04240,FadL-like,,,UPF0164 family protein,408,1227,yes,no
+TP0859,TPANIC_RS04245,FadL-like,,,UPF0164 family protein,494,1485,yes,no
+TP0865,TPANIC_RS04270,FadL-like,,,UPF0164 family protein,479,1440,yes,no

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Pull protein and CDS sequences for one OMP family from GenBank CP004010.2.
+"""Pull protein and CDS sequences for one OMP family from RefSeq NC_021490.2.
 
-CP004010.2 is the resequenced T. pallidum Nichols genome (Petrosova et al.
-2013, PLoS ONE 8:e74319). It is used instead of the original 1998 record
-AE000520.1, whose TP0856 and TP0859 are truncated relative to the resequence
-(325 vs 394 aa and 232 vs 494 aa). CP004010.2 also matches the residue
-numbering of the Hawley et al. 2021 FadL-like figure (Fig. S8B). See
-ompeome.README.md for the differences between the two records.
+NC_021490.2 is NCBI's RefSeq annotation of CP004010.2, the resequenced
+T. pallidum Nichols genome (Petrosova et al. 2013, PLoS ONE 8:e74319). The
+resequence is used instead of the original 1998 record AE000520.1, whose
+TP0856 and TP0859 are truncated relative to it (325 vs 394 aa and 232 vs
+494 aa). All five FadL-like proteins are identical in NC_021490.2 and
+CP004010.2, and both match the residue numbering of the Hawley et al. 2021
+FadL-like figure (Fig. S8B). See ompeome.README.md for the differences between
+the records, including the Tpr and BamA proteins that RefSeq annotates
+differently.
 
 Reads ompeome.csv, the full 26-protein OMPeome roster (see
 ompeome.README.md), and selects one family from it: FadL-like by default, the
@@ -26,11 +29,13 @@ Requires biopython (see ../environment.yml):
 
 Two things this handles that a naive lookup gets wrong:
 
-  * CP004010 spells locus tags TPANIC_0856, while the paper writes TP0856.
-    Matching the paper's spelling directly returns nothing, silently.
-  * A pseudogene has a gene feature but no CDS and so no translation, giving a
-    nucleotide record but no protein. No FadL-like protein is one, but TP0316
-    (tprF) is, so --family Tpr yields 11 nucleotide records and 10 proteins.
+  * The paper writes TP0856, CP004010 spells it TPANIC_0856, and RefSeq
+    renames it TPANIC_RS04235, keeping TPANIC_0856 only as /old_locus_tag.
+    Features are therefore matched on old_locus_tag as well as locus_tag.
+    Matching either spelling alone returns nothing, silently.
+  * A pseudogene has no translation, giving a nucleotide record but no
+    protein. CP004010.2 gives it a gene feature only, and RefSeq gives it a
+    /pseudo CDS. No FadL-like protein is one, but TP0316 (tprF) is.
 """
 
 import argparse
@@ -44,7 +49,7 @@ from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 
 # Pinned to a version so a future NCBI update cannot silently change sequences.
-ACCESSION = "CP004010.2"
+ACCESSION = "NC_021490.2"
 LOCUS_PREFIX = "TPANIC_"
 FAMILY = "FadL-like"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,18 +83,24 @@ def load_genome(cache, email, api_key):
 
 
 def index_features(record):
-    """{locus_tag: feature}, preferring CDS and falling back to gene.
+    """{tag: feature}, preferring CDS and falling back to gene.
 
-    The gene fallback is what lets pseudogenes such as TPANIC_0316 still yield a
-    nucleotide sequence.
+    Each feature is filed under its locus_tag and also under every
+    old_locus_tag. RefSeq records such as NC_021490.2 rename the genes
+    (TPANIC_0856 -> TPANIC_RS04235) and keep the original name only as
+    /old_locus_tag, so a lookup by locus_tag alone finds nothing.
+
+    The gene fallback is what lets a pseudogene annotated with no CDS, such as
+    TPANIC_0316 in CP004010.2, still yield a nucleotide sequence.
     """
     by_tag = {}
     for feat in record.features:
         if feat.type not in ("CDS", "gene"):
             continue
-        tag = feat.qualifiers.get("locus_tag", [None])[0]
-        if tag and (feat.type == "CDS" or tag not in by_tag):
-            by_tag[tag] = feat
+        q = feat.qualifiers
+        for tag in q.get("locus_tag", []) + q.get("old_locus_tag", []):
+            if feat.type == "CDS" or tag not in by_tag:
+                by_tag[tag] = feat
     return by_tag
 
 
@@ -145,15 +156,22 @@ def main():
         if feat is None:
             missing.append(paper_tag)
             continue
+        # gb_tag may have matched an /old_locus_tag; the deflines and manifest
+        # report the tag the record itself uses (TPANIC_RS04235 in RefSeq).
+        gb_tag = feat.qualifiers["locus_tag"][0]
 
         name = row.get("name") or ""
         family = row.get("family") or "unclassified"
         product = feat.qualifiers.get("product", [None])[0]
         if product is None:
-            # Pseudogenes have only a gene feature, whose /note carries the
-            # description (TP0316: "Tpr protein F; frameshift").
+            # A pseudogene with only a gene feature carries its description in
+            # /note (TP0316 in CP004010.2: "Tpr protein F; frameshift").
             note = feat.qualifiers.get("note", ["no CDS annotated"])[0]
             product = f"pseudogene: {note}"
+        elif "pseudo" in feat.qualifiers:
+            # RefSeq instead gives it a /pseudo CDS with a product but no
+            # translation.
+            product = f"pseudogene: {product}"
         # The leading "|" keeps the field layout identical whether or not the
         # protein has a common name, so family is always field 1 of the
         # defline. Without it, an unnamed entry shifts family into field 0.
