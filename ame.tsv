@@ -1,0 +1,10 @@
+rank	motif_DB	motif_ID	motif_alt_ID	consensus	p-value	adj_p-value	E-value	tests	FASTA_max	pos	neg	PWM_min	TP	%TP	FP	%FP
+1	motif_db/PROKARYOTE/prodoric_2021.9.meme	MX000400	YedW	MATBMCAAWHTTKTMWTK	1.99e-3	5.96e-3	3.33e0	3	2	2	1002	138	1	50.00	0	0.00
+2	motif_db/PROKARYOTE/prodoric_2021.9.meme	MX000268	NikR	TATTATWAWTDWWWWWWWWWTAWTA	1.99e-3	5.96e-3	3.33e0	3	2	2	1002	1.52e+03	1	50.00	0	0.00
+3	motif_db/PROKARYOTE/prodoric_2021.9.meme	MX000399	CusR	ATBMCAAWHTTKTMWT	1.99e-3	9.92e-3	5.54e0	5	2	2	1002	38	1	50.00	0	0.00
+4	motif_db/PROKARYOTE/prodoric_2021.9.meme	MX000048	GltC	ATMTMRWTTWKADAW	1.99e-3	9.92e-3	5.54e0	5	2	2	1002	11.4	1	50.00	0	0.00
+5	motif_db/PROKARYOTE/regtransbase.meme	YE2053_Rhizobiales_Burkholderiales_Yersinia		MDTTGMRCACGTGTGCAAAA	1.99e-3	1.58e-2	8.83e0	8	2	2	1002	2.82e+03	1	50.00	0	0.00
+
+# AME (Analysis of Motif Enrichment): Version 5.5.9 compiled on Sep 10 2026 at 07:57:27
+# The format of this file is described at https://meme-suite.org/meme/doc/ame-output-format.html.
+# ame --verbose 1 --oc . --scoring avg --method fisher --hit-lo-fraction 0.25 --evalue-report-threshold 10.0 --control --shuffle-- --kmer 2 TP0856_TP0858_upstream.fasta motif_db/PROKARYOTE/regtransbase.meme motif_db/PROKARYOTE/collectf.meme motif_db/PROKARYOTE/prodoric_2021.9.meme
